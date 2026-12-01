@@ -161,7 +161,7 @@
       const parsed=JSON.parse(localStorage.getItem(activityStorageKey())||"{}");
       return {
         docs:Array.isArray(parsed.docs)?parsed.docs.slice(0,120):[],
-        bitacoras:Array.isArray(parsed.bitacoras)?parsed.bitacoras.slice(0,120):[]
+        bitacoras:Array.isArray(parsed.bitacoras)?parsed.bitacoras:[]
       };
     }catch(e){ return {docs:[],bitacoras:[]}; }
   }
@@ -179,7 +179,7 @@
 
   function recordMentorBitacora(item){
     state.activity=state.activity||{docs:[],bitacoras:[]};
-    state.activity.bitacoras=[{...item,recordedAt:new Date().toISOString()},...(state.activity.bitacoras||[])].slice(0,120);
+    state.activity.bitacoras=[{...item,recordedAt:new Date().toISOString()},...(state.activity.bitacoras||[])];
     writeMentorActivity();
     updateStageTrackingViews();
   }
@@ -203,7 +203,7 @@
         iniciativa:clean(x.Iniciativa??x.iniciativa),
         fechaSesion:clean(x.FechaSesion??x.fechaSesion),
         etapa:clean(x.Etapa??x.etapa),
-        etapaNumero:Number(x.EtapaNumero??x.etapaNumero??((clean(x.Etapa??x.etapa).match(/\\d+/)||[])[0])??0),
+        etapaNumero:Number(x.EtapaNumero??x.etapaNumero??((clean(x.Etapa??x.etapa).match(/\d+/)||[])[0])??0),
         sesionNumero:Number(x.SesionNumero??x.sesionNumero)||null,
         duracionHoras:Number(x.DuracionHoras??x.duracionHoras)||null,
         avances:clean(x.Avances??x.avances),
@@ -313,20 +313,22 @@
       const hasDiag=a.docs.some(x=>clean(x.tipoDocumento).toLowerCase()==="diagnóstico");
       const stageBitacoras=a.bitacoras.filter(x=>bitacoraStageNumber(x)===CURRENT_STAGE_NUMBER);
       const bitaDone=stageBitacoras.length>=2;
+      const stageHours=stageBitacoras.reduce((total,item)=>total+(Number(item.duracionHoras)>0?Number(item.duracionHoras):0),0);
+      const stageHoursLabel=new Intl.NumberFormat("es-CO",{maximumFractionDigits:2}).format(stageHours);
       return `<article class="stage-project-row">
         <div class="stage-project-main"><strong>${esc(p.name)}</strong><small>TRL validado: ${esc(validatedTrl(p)||"Por validar")}</small></div>
         <div class="stage-check ${hasDiag?"is-done":""}"><span>${hasDiag?"✓":"○"}</span><div><b>Diagnóstico</b><small>${hasDiag?(DOC_TRACKING_URL?"Registrado":"Visible en este dispositivo"):"Pendiente"}</small></div></div>
         <div class="stage-check ${hasPlan?"is-done":""}"><span>${hasPlan?"✓":"○"}</span><div><b>Plan de trabajo</b><small>${hasPlan?(DOC_TRACKING_URL?"Registrado":"Visible en este dispositivo"):"Pendiente"}</small></div></div>
-        <div class="stage-check ${bitaDone?"is-done":""}"><span>${bitaDone?"✓":"○"}</span><div><b>Bitácoras · E${CURRENT_STAGE_NUMBER}</b><small>${Math.min(stageBitacoras.length,2)} / 2 sesiones registradas</small></div></div>
+        <div class="stage-check ${bitaDone?"is-done":""}"><span>${bitaDone?"✓":"○"}</span><div><b>Bitácoras · E${CURRENT_STAGE_NUMBER}</b><small>${stageBitacoras.length} sesiones registradas · 2 previstas<br>${stageHoursLabel} h realizadas · 2 h previstas</small></div></div>
       </article>`;
     }).join("");
   }
 
   function activityHistoryHtml(){
     const docs=(state.activity?.docs||[]).slice(0,8);
-    const bitas=(state.activity?.bitacoras||[]).slice(0,8);
+    const bitas=state.activity?.bitacoras||[];
     const docsHtml=docs.length?docs.map(x=>`<article class="history-item"><div class="history-icon">↥</div><div><span>ARCHIVO · ${esc(x.tipoDocumento||"Documento")}</span><strong>${esc(x.nombreArchivo||"Archivo asociado")}</strong><small>${esc(x.iniciativa||"")} · ${esc(new Date(x.recordedAt||Date.now()).toLocaleString("es-CO"))}</small></div></article>`).join(""):`<div class="history-empty">Todavía no hay archivos registrados en el historial local de esta vista.</div>`;
-    const bitasHtml=bitas.length?bitas.map(x=>`<article class="history-item"><div class="history-icon">✓</div><div><span>BITÁCORA · E${bitacoraStageNumber(x)} · SESIÓN ${esc(x.sesionNumero||"—")}</span><strong>${esc(x.iniciativa||"Sesión de mentoría")}</strong><small>${esc(x.fechaSesion||"")} · ${esc(x.duracionHoras||"—")} h · ${esc(x.avances||"").slice(0,100)}${clean(x.avances).length>100?"…":""}</small></div></article>`).join(""):`<div class="history-empty">Todavía no hay bitácoras registradas en el historial local de esta vista.</div>`;
+    const bitasHtml=bitas.length?bitas.map(x=>`<article class="history-item"><div class="history-icon">✓</div><div><span>BITÁCORA · E${bitacoraStageNumber(x)} · SESIÓN ${esc(x.sesionNumero||"—")}</span><strong>${esc(x.iniciativa||"Sesión de mentoría")}</strong><small>${esc(x.fechaSesion||"")} · ${esc(x.duracionHoras||"—")} h · ${esc(x.avances||"").slice(0,100)}${clean(x.avances).length>100?"…":""}</small></div></article>`).join(""):`<div class="history-empty">Todavía no hay bitácoras registradas en esta vista.</div>`;
     return `<div class="history-columns"><section><div class="history-head"><div><span>ARCHIVOS ASOCIADOS</span><h3>Entregables registrados</h3></div><button type="button" class="history-action" id="historyDocsAction">CARGAR / ASOCIAR</button></div><div class="history-list">${docsHtml}</div></section><section><div class="history-head"><div><span>BITÁCORAS DE MENTORÍA</span><h3>Sesiones registradas</h3></div><button type="button" class="history-action gold" id="historyBitaAction">REGISTRAR BITÁCORA</button></div><div class="history-list">${bitasHtml}</div></section></div>`;
   }
 
@@ -778,7 +780,7 @@
       ...a.docs.map(x=>({kind:"Archivo",title:x.tipoDocumento||"Documento",detail:x.nombreArchivo||"",date:x.recordedAt})),
       ...a.bitacoras.map(x=>({kind:"Bitácora",title:x.fechaSesion||"Sesión",detail:x.avances||"",date:x.recordedAt}))
     ].sort((x,y)=>new Date(y.date||0)-new Date(x.date||0));
-    target.innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="modal-history-row"><span>${esc(x.kind)}</span><div><b>${esc(x.title)}</b><small>${esc(x.detail).slice(0,130)}${clean(x.detail).length>130?"…":""}</small></div></div>`).join(""):'<div class="history-empty compact">Aún no hay registros locales para esta iniciativa.</div>';
+    target.innerHTML=rows.length?rows.map(x=>`<div class="modal-history-row"><span>${esc(x.kind)}</span><div><b>${esc(x.title)}</b><small>${esc(x.detail).slice(0,130)}${clean(x.detail).length>130?"…":""}</small></div></div>`).join(""):'<div class="history-empty compact">Aún no hay registros para esta iniciativa.</div>';
   }
 
   function closeEtapa0Modal(){
