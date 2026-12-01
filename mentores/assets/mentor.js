@@ -314,12 +314,13 @@
       const stageBitacoras=a.bitacoras.filter(x=>bitacoraStageNumber(x)===CURRENT_STAGE_NUMBER);
       const bitaDone=stageBitacoras.length>=2;
       const stageHours=stageBitacoras.reduce((total,item)=>total+(Number(item.duracionHoras)>0?Number(item.duracionHoras):0),0);
+      const missingHours=stageBitacoras.filter(item=>!(Number(item.duracionHoras)>0)).length;
       const stageHoursLabel=new Intl.NumberFormat("es-CO",{maximumFractionDigits:2}).format(stageHours);
       return `<article class="stage-project-row">
         <div class="stage-project-main"><strong>${esc(p.name)}</strong><small>TRL validado: ${esc(validatedTrl(p)||"Por validar")}</small></div>
         <div class="stage-check ${hasDiag?"is-done":""}"><span>${hasDiag?"✓":"○"}</span><div><b>Diagnóstico</b><small>${hasDiag?(DOC_TRACKING_URL?"Registrado":"Visible en este dispositivo"):"Pendiente"}</small></div></div>
         <div class="stage-check ${hasPlan?"is-done":""}"><span>${hasPlan?"✓":"○"}</span><div><b>Plan de trabajo</b><small>${hasPlan?(DOC_TRACKING_URL?"Registrado":"Visible en este dispositivo"):"Pendiente"}</small></div></div>
-        <div class="stage-check ${bitaDone?"is-done":""}"><span>${bitaDone?"✓":"○"}</span><div><b>Bitácoras · E${CURRENT_STAGE_NUMBER}</b><small>${stageBitacoras.length} sesiones registradas · 2 previstas<br>${stageHoursLabel} h realizadas · 2 h previstas</small></div></div>
+        <div class="stage-check ${bitaDone?"is-done":""}"><span>${bitaDone?"✓":"○"}</span><div><b>Bitácoras · E${CURRENT_STAGE_NUMBER}</b><small>${stageBitacoras.length} sesiones registradas · 2 previstas<br>${stageHoursLabel} h ${missingHours?"con duración registrada":"realizadas"} · 2 h previstas${missingHours?`<br>${missingHours} sesiones sin duración registrada`:""}</small></div></div>
       </article>`;
     }).join("");
   }
